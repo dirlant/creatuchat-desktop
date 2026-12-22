@@ -62,6 +62,9 @@ const post = async (endpoint, body) => {
 };
 
 // ---------- actualizaciones automáticas (electron-updater + GitHub Releases) ----------
+// registro del actualizador (userData/actualizador.log) para poder ver por qué falla una instalación
+const logActualizador = (nivel, a) => { try { require('fs').appendFileSync(path.join(app.getPath('userData'), 'actualizador.log'), new Date().toISOString() + ' ' + nivel + ' ' + a.map((x) => (x && x.stack) || (typeof x === 'string' ? x : JSON.stringify(x))).join(' ') + '\n'); } catch {} };
+autoUpdater.logger = { info: (...a) => logActualizador('INFO', a), warn: (...a) => logActualizador('WARN', a), error: (...a) => logActualizador('ERROR', a), debug: () => {} };
 autoUpdater.autoDownload = false;
 autoUpdater.autoInstallOnAppQuit = true;
 // En Mac la app no está firmada con una cuenta de Apple: no puede instalarse sola, así que se ofrece abrir la página de descarga
@@ -89,11 +92,20 @@ autoUpdater.on('update-not-available', () => {
   if (manualCheck) { manualCheck = false; msg({ message: 'Ya tienes la última versión de Creatuchat (' + app.getVersion() + ').' }); }
 });
 autoUpdater.on('download-progress', (p) => { if (win) win.setProgressBar(p.percent / 100); estadoForzado({ progreso: p.percent, texto: 'Descargando la actualización… ' + Math.round(p.percent) + '%' }); });
+// Cierra la app de verdad y lanza el instalador. WhatsApp Web puede vetar el cierre de la ventana (aviso de «salir de la página»),
+// y entonces la app nunca se reinicia: se ignora ese veto y, si aun así sigue abierta, se destruyen las ventanas.
+const instalarYSalir = () => {
+  const { BrowserWindow } = require('electron');
+  try { BrowserWindow.getAllWindows().forEach((w) => w.webContents.on('will-prevent-unload', (e) => e.preventDefault())); } catch {}
+  logActualizador('INFO', ['instalando la actualización y cerrando']);
+  autoUpdater.quitAndInstall(false, true); // forceRunAfter: vuelve a abrir la app al terminar de instalar
+  setTimeout(() => { try { BrowserWindow.getAllWindows().forEach((w) => w.destroy()); } catch {} }, 3000);
+};
 autoUpdater.on('update-downloaded', async () => {
   if (win) win.setProgressBar(-1);
-  if (forzando) { estadoForzado({ progreso: 100, texto: 'Instalando… Creatuchat se reiniciará solo.' }); setTimeout(() => autoUpdater.quitAndInstall(false, true), 800); return; }
+  if (forzando) { estadoForzado({ progreso: 100, texto: 'Instalando… Creatuchat se reiniciará solo.' }); setTimeout(instalarYSalir, 800); return; }
   const r = await msg({ message: 'La actualización está lista.', detail: 'Creatuchat se reiniciará para instalarla.', buttons: ['Reiniciar ahora', 'Al cerrar'], defaultId: 0, cancelId: 1 });
-  if (r.response === 0) autoUpdater.quitAndInstall();
+  if (r.response === 0) instalarYSalir();
 });
 autoUpdater.on('error', (e) => {
   if (win) win.setProgressBar(-1);
