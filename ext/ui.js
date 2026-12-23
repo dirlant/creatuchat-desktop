@@ -2287,6 +2287,7 @@
       const cands = await call('iaCandidates', { scope: pet.scope, labelIds: cfg.ia.labels, limit: pet.limit, maxAgeSec: full ? cfg.ia.horas * 3600 : 0, incluir: Object.keys(iaEngaged), solo: onlyIds || undefined });
       let asked = 0;
       let nuevas = 0;
+      const dg = { cands: cands.length, atendidos: 0, leidos: 0, sinModo: 0 }; // para explicar por qué no se atendió un chat
       let aviso = ''; // problema de esta revisión: se muestra en lugar del resumen
       for (const c of cands) {
         if (!iaCanRun()) break;
@@ -2303,8 +2304,8 @@
         }
         if (!last || last.de !== 'cliente') continue; // ya respondió el negocio
         if (cfg.ia.horas > 0 && Date.now() / 1000 - last.t > cfg.ia.horas * 3600) continue; // mensaje demasiado viejo (0 = sin límite)
-        if ((iaSeen[c.id] || 0) >= last.t) continue; // ya atendido
-        if (!iaCalifica(c)) continue; // no entra en ninguna modalidad activa
+        if ((iaSeen[c.id] || 0) >= last.t) { dg.atendidos++; continue; } // ya atendido
+        if (!iaCalifica(c)) { if (cfg.ia.modos.noLeidos && !(Number(c.unread) > 0)) dg.leidos++; else dg.sinModo++; continue; } // no entra en ninguna modalidad activa
         // palabra clave con pasos por defecto: se envían apenas llega la palabra; la IA continúa cuando el cliente responda
         if (cfg.ia.modos.palabras) {
           const kw = iaKwMatch(c);
@@ -2361,7 +2362,7 @@
         }
       }
       iaPersist(); renderIaSug(); renderIaHuman();
-      setIaStatus(aviso || 'IA activa · respuestas hoy: ' + iaToday() + ' · requieren persona: ' + iaHuman.length + (nuevas ? ' · ' + nuevas + ' nuevas' : ''));
+      setIaStatus(aviso || 'IA activa · respuestas hoy: ' + iaToday() + ' · requieren persona: ' + iaHuman.length + (nuevas ? ' · ' + nuevas + ' nuevas' : '') + (full ? ' · revisó ' + dg.cands + ' chat(s) con mensaje del cliente pendiente' + (dg.cands ? ': ' + dg.atendidos + ' ya atendidos, ' + dg.leidos + ' ya leídos (se saltan por «Solo no leídos»), ' + dg.sinModo + ' sin la palabra clave o etiqueta' : '') : ''));
     } catch (e) {
       setIaStatus('Error: ' + e.message);
     } finally {
