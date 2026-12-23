@@ -145,14 +145,17 @@
       let miNumero = '';
       try { miNumero = String(WPP.conn.getMyUserId().user || ''); } catch {}
       const out = [];
+      const dg = { chats: chats.length, personas: 0, errLeer: 0, alDia: 0, errMsg: '' }; // diagnóstico de la última revisión
+      globalThis.__wamIaDiag = dg;
       for (const c of chats) {
         if (out.length >= (limit || 40)) break;
         const id = toId(c.id);
         if (!id.endsWith('@c.us') && !id.endsWith('@lid')) continue; // solo personas (no grupos, difusiones, estados ni canales)
         if (miNumero && id.startsWith(miNumero + '@')) continue; // el chat "Tú"
         if (c.contact && c.contact.isBlocked) continue;
+        dg.personas++;
         let msgs = [];
-        try { msgs = await WPP.chat.getMessages(id, { count: 21 }); } catch { continue; }
+        try { msgs = await WPP.chat.getMessages(id, { count: 21 }); } catch (e) { dg.errLeer++; if (!dg.errMsg) dg.errMsg = String((e && e.message) || e).slice(0, 120); continue; }
         const lista = (msgs || []).map((m) => ({
           de: m.id && m.id.fromMe ? 'yo' : 'cliente',
           tipo: m.type || '',
@@ -160,7 +163,7 @@
           t: Number(m.t || 0),
         })).sort((a, b) => a.t - b.t);
         const ultimo = lista[lista.length - 1];
-        if (!ultimo || ultimo.de !== 'cliente') continue; // al día: el último mensaje es del negocio (no ocupa cupo)
+        if (!ultimo || ultimo.de !== 'cliente') { dg.alDia++; continue; } // al día: el último mensaje es del negocio (no ocupa cupo)
         const nuevo = lista.length <= 20 && !lista.some((m) => m.de === 'yo'); // historial completo y sin nada enviado por el negocio
         if (scope === 'nuevos' && !nuevo && !forzados.has(id)) continue;
         out.push({
@@ -174,6 +177,8 @@
       }
       return out;
     },
+
+    async iaDiag() { return globalThis.__wamIaDiag || {}; },
 
     // ----- IA: conversaciones con etiqueta que quedaron detenidas (el último mensaje es del negocio) para reactivarlas -----
     // Devuelve los últimos 3 mensajes de cada una como contexto. Se leen SIN marcarlos como leídos.

@@ -2270,12 +2270,13 @@
     let hayMas = false; // quedaron chats pendientes por el tope de consultas por revisión
     try {
       const st = await call('status');
-      if (!st.ready) { setTimeout(() => iaScan(false), 5000); return setIaStatus('Esperando a que WhatsApp termine de cargar…'); }
+      if (!st.ready) { setTimeout(() => iaScan(false), 5000); return setIaStatus('Esperando a que WhatsApp termine de cargar la librería interna… (WPP=' + st.hasWPP + ', isReady=' + st.isReady + ', isFullReady=' + st.isFullReady + ', inyectada=' + st.injected + ', WhatsApp Web ' + (st.waVersion || '?') + ', librería ' + (st.version || '?') + '). Si no avanza, recarga con Ctrl+Shift+R.'); }
       setIaStatus('Revisando chats…');
       const pet = iaPeticion();
       const cands = await call('iaCandidates', { scope: pet.scope, labelIds: cfg.ia.labels, limit: pet.limit, maxAgeSec: full ? cfg.ia.horas * 3600 : 0, incluir: Object.keys(iaEngaged), solo: onlyIds || undefined });
       let asked = 0;
       let nuevas = 0;
+      let wd = {}; try { wd = await call('iaDiag'); } catch {}
       const dg = { cands: cands.length, atendidos: 0, leidos: 0, sinModo: 0 }; // para explicar por qué no se atendió un chat
       let aviso = ''; // problema de esta revisión: se muestra en lugar del resumen
       for (const c of cands) {
@@ -2351,7 +2352,7 @@
         }
       }
       iaPersist(); renderIaSug(); renderIaHuman();
-      setIaStatus(aviso || 'IA activa · respuestas hoy: ' + iaToday() + ' · requieren persona: ' + iaHuman.length + (nuevas ? ' · ' + nuevas + ' nuevas' : '') + (full ? ' · revisó ' + dg.cands + ' chat(s) con mensaje del cliente pendiente' + (dg.cands ? ': ' + dg.atendidos + ' ya atendidos, ' + dg.leidos + ' ya leídos (se saltan por «Solo no leídos»), ' + dg.sinModo + ' sin la palabra clave o etiqueta' : '') : ''));
+      setIaStatus(aviso || 'IA activa · respuestas hoy: ' + iaToday() + ' · requieren persona: ' + iaHuman.length + (nuevas ? ' · ' + nuevas + ' nuevas' : '') + (full ? ' · WhatsApp: ' + (wd.chats ?? '?') + ' chats, ' + (wd.personas ?? '?') + ' personas, ' + (wd.alDia ?? '?') + ' al día (último mensaje tuyo)' + (wd.errLeer ? ', ' + wd.errLeer + ' sin poder leer (' + wd.errMsg + ')' : '') + ' · revisó ' + dg.cands + ' chat(s) con mensaje del cliente pendiente' + (dg.cands ? ': ' + dg.atendidos + ' ya atendidos, ' + dg.leidos + ' ya leídos (se saltan por «Solo no leídos»), ' + dg.sinModo + ' sin la palabra clave o etiqueta' : '') : ''));
     } catch (e) {
       setIaStatus('Error: ' + e.message);
     } finally {
