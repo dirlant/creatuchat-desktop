@@ -74,7 +74,7 @@
     hourTo: 20,
     source: 'numeros',
     nums: '',
-    ia: { on: false, mode: 'auto', scope: 'etiquetas', modos: { etiquetas: true, palabras: false, todos: false, nuevos: false, noLeidos: true }, noLeidosMig: true, pasos: {}, labels: [], instrucciones: '', maxDia: 100, horas: 0, instrAplicadas: '', horarioOn: true, inicio: '08:00', cierre: '20:00', palabras: '', kwExtra: false, consent: false },
+    ia: { on: false, mode: 'auto', scope: 'etiquetas', modos: { etiquetas: true, palabras: false, todos: false, nuevos: false, noLeidos: true }, noLeidosMig: true, pasos: {}, labels: [], instrucciones: '', instrLista: [], maxDia: 100, horas: 0, instrAplicadas: '', horarioOn: true, inicio: '08:00', cierre: '20:00', palabras: '', kwExtra: false, consent: false },
     messages: [...EXAMPLE_MSGS],
     kw: { on: false, palabras: '', pasos: {} },
   };
@@ -359,8 +359,12 @@
     <div class="wam-body" data-body="iatr" hidden>
       <h4>Entrenamiento de la IA</h4>
       <div class="wam-card">
-        <p class="wam-hint">Cuéntale a la IA qué vendes o qué servicio das, tu tono, precios y horarios, y qué NO debe hacer. Solo usa esta información.</p>
-        <textarea id="iaInstr" rows="6" maxlength="3000" placeholder="Qué vendes o qué servicio das, tono, precios, horarios, qué NO debe hacer… La IA solo usa esta información; si no está aquí, pasa el chat a una persona."></textarea>
+        <p class="wam-hint">Escribe una instrucción por cada punto: qué vendes o qué servicio das, tu tono, precios y horarios, y qué NO debe hacer. La IA las sigue en orden y solo usa esta información.</p>
+        <div id="iaInstrList" class="wam-ilist"></div>
+        <button id="iaInstrAdd" class="wam-btn alt" type="button">＋ Agregar instrucción</button>
+        <div id="iaInstrCount" class="wam-hint"></div>
+        <div class="wam-hint">Ideas rápidas (toca para agregar):</div>
+        <div id="iaInstrIdeas" class="wam-ideas"></div>
         <div id="wam-iatrain" class="wam-notice" hidden>Tienes cambios sin aplicar. La IA sigue respondiendo con el entrenamiento anterior hasta que pulses «Reiniciar IA».</div>
         <button id="wam-iaupdate" class="wam-btn" disabled>Reiniciar IA</button>
       </div>
@@ -2014,6 +2018,42 @@
   };
 
   // ----- entrenamiento: lo escrito es un borrador hasta pulsar «Reiniciar IA» -----
+  // ----- entrenamiento como lista de instrucciones (al servidor se envía como texto numerado en cfg.ia.instrucciones) -----
+  const INSTR_IDEAS = ['Responde sin emojis.', 'Usa frases cortas.', 'Termina siempre con una pregunta.', 'Antes de ofrecer algo, haz un diagnóstico preguntando la situación actual del cliente.', 'No inventes precios; si no los sé, pasa el chat a una persona.', 'Atiendo de lunes a sábado de 9:00 a 18:00.'];
+  const instrJoin = (lista) => (lista || []).map((t) => String(t).trim()).filter(Boolean).map((t, k) => (k + 1) + '. ' + t).join('\n').slice(0, 3000);
+  const instrGuardar = () => {
+    cfg.ia.instrucciones = instrJoin(cfg.ia.instrLista);
+    const n = $('#iaInstrCount'); if (n) n.textContent = cfg.ia.instrucciones.length + ' / 3000 caracteres';
+    save(); renderIaTrain();
+  };
+  const instrRender = (foco) => {
+    const box = $('#iaInstrList');
+    box.innerHTML = '';
+    if (!cfg.ia.instrLista.length) { const e = document.createElement('div'); e.className = 'wam-hint'; e.textContent = 'Aún no hay instrucciones. Pulsa «Agregar instrucción» o toca una idea rápida.'; box.appendChild(e); }
+    cfg.ia.instrLista.forEach((txt, k) => {
+      const row = document.createElement('div'); row.className = 'wam-irow';
+      const num = document.createElement('span'); num.className = 'wam-inum'; num.textContent = k + 1;
+      const ta = document.createElement('textarea'); ta.rows = 2; ta.maxLength = 400; ta.value = txt; ta.placeholder = 'Ej: Responde sin emojis.';
+      ta.oninput = () => { cfg.ia.instrLista[k] = ta.value; instrGuardar(); };
+      ta.onkeydown = (e) => {
+        if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); cfg.ia.instrLista.splice(k + 1, 0, ''); instrRender(k + 1); }
+        else if (e.key === 'Backspace' && !ta.value && cfg.ia.instrLista.length) { e.preventDefault(); cfg.ia.instrLista.splice(k, 1); instrGuardar(); instrRender(Math.max(0, k - 1)); }
+      };
+      const x = document.createElement('a'); x.className = 'wam-ix'; x.textContent = '×'; x.title = 'Quitar esta instrucción';
+      x.onclick = () => { cfg.ia.instrLista.splice(k, 1); instrGuardar(); instrRender(); };
+      row.append(num, ta, x); box.appendChild(row);
+      if (foco === k) setTimeout(() => ta.focus(), 0);
+    });
+    const n = $('#iaInstrCount'); if (n) n.textContent = (cfg.ia.instrucciones || '').length + ' / 3000 caracteres';
+  };
+  const instrIdeas = () => {
+    const box = $('#iaInstrIdeas'); box.innerHTML = '';
+    INSTR_IDEAS.forEach((t) => {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'wam-idea'; b.textContent = '+ ' + t;
+      b.onclick = () => { if (cfg.ia.instrLista.length >= 30) return; if (!cfg.ia.instrLista.includes(t)) cfg.ia.instrLista.push(t); instrGuardar(); instrRender(); };
+      box.appendChild(b);
+    });
+  };
   const iaTrainDirty = () => (cfg.ia.instrucciones || '') !== (cfg.ia.instrAplicadas || '');
   const renderIaTrain = () => {
     const d = iaTrainDirty();
@@ -2129,7 +2169,7 @@
     renderIaRun();
     renderIaKwChips();
     renderIaModos();
-    $('#iaInstr').value = cfg.ia.instrucciones;
+    instrRender();
     renderIaTrain();
     $('#iaHorarioOn').checked = !!cfg.ia.horarioOn;
     $('#iaInicio').value = cfg.ia.inicio;
@@ -2484,7 +2524,8 @@
     if (e.target.closest('#wam-ianow')) return;
     iaHold();
   }, true)));
-  $('#iaInstr').oninput = (e) => { cfg.ia.instrucciones = e.target.value.slice(0, 3000); save(); renderIaTrain(); };
+  $('#iaInstrAdd').onclick = () => { if (cfg.ia.instrLista.length >= 30) return; cfg.ia.instrLista.push(''); instrRender(cfg.ia.instrLista.length - 1); };
+  instrIdeas();
   // ----- probar respuestas: conversación simulada con el texto actual del entrenamiento (no envía nada por WhatsApp) -----
   let pvMsgs = [];
   const pvHora = (t) => new Date(t * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
@@ -2622,6 +2663,13 @@
     { const h = Number(cfg.ia.horas); cfg.ia.horas = Number.isFinite(h) ? Math.min(720, Math.max(0, h)) : 0; }
     if (!cfg.ia.horasEditada) cfg.ia.horas = 0; // por defecto sin límite: revisa todas las conversaciones pendientes y responde según el contexto
     if (typeof cfg.ia.instrAplicadas !== 'string') cfg.ia.instrAplicadas = cfg.ia.instrucciones || ''; // entrenamiento ya aplicado (versiones anteriores)
+    if (!Array.isArray(cfg.ia.instrLista)) { // entrenamiento anterior (un solo texto): se convierte en lista, una instrucción por línea
+      const viejo = cfg.ia.instrucciones || '';
+      cfg.ia.instrLista = viejo.split(/\n+/).map((l) => l.replace(/^\s*(?:[-*•]|\d+[.)])\s*/, '').trim()).filter(Boolean).slice(0, 30);
+      const nuevo = instrJoin(cfg.ia.instrLista);
+      if (cfg.ia.instrAplicadas === viejo) cfg.ia.instrAplicadas = nuevo; // lo ya aplicado sigue contando como aplicado
+      cfg.ia.instrucciones = nuevo;
+    }
     cfg.ia.labels = cfg.ia.labels.map(String);
     syncIa();
     renderKwRun();

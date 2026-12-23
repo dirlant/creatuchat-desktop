@@ -274,3 +274,13 @@ details.wam-more>.wam-hint{margin:2px 0 4px}
 .wam-pvrow{display:flex;gap:8px;align-items:center}
 .wam-pvrow input{flex:1;min-width:0}
 .wam-pvrow .wam-btn{width:auto;margin-top:0;padding:10px 16px}
+
+.wam-ilist{display:flex;flex-direction:column;gap:8px;margin:8px 0}
+.wam-irow{display:flex;gap:8px;align-items:flex-start}
+.wam-irow textarea{flex:1;min-width:0;resize:vertical}
+.wam-inum{flex:none;width:24px;height:24px;margin-top:8px;border-radius:50%;background:var(--green);color:#fff;font-size:12px;font-weight:600;display:flex;align-items:center;justify-content:center}
+.wam-ix{flex:none;margin-top:6px;padding:2px 8px;font-size:20px;line-height:1.2;color:var(--sub);cursor:pointer}
+.wam-ix:hover{color:var(--err)}
+.wam-ideas{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 2px}
+.wam-idea{padding:6px 10px;border:0;border-radius:999px;background:var(--input);color:var(--text);font:inherit;font-size:12.5px;cursor:pointer;text-align:left}
+.wam-idea:hover{background:var(--green);color:#fff}
