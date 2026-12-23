@@ -367,7 +367,10 @@
       <h4>Probar respuestas</h4>
       <div class="wam-card">
         <p class="wam-hint">Escribe como si fueras un cliente y mira cómo contestaría la IA. Usa el texto de arriba tal como está, aunque aún no hayas pulsado «Reiniciar IA». No envía nada por WhatsApp (cuenta en tu límite diario de consultas de IA).</p>
-        <div id="wam-pv" class="wam-pv"></div>
+        <div class="wam-phone">
+          <div class="wam-phone-top"><span class="wam-av">C</span><div><b>Cliente de prueba</b><small id="wam-pvst">en línea</small></div></div>
+          <div id="wam-pv" class="wam-pv"></div>
+        </div>
         <div class="wam-pvrow"><input id="wam-pvin" placeholder="Mensaje del cliente…" maxlength="500"><button id="wam-pvgo" class="wam-btn">Probar</button></div>
         <button id="wam-pvclr" class="wam-btn alt">Limpiar conversación de prueba</button>
       </div>
@@ -2484,11 +2487,20 @@
   $('#iaInstr').oninput = (e) => { cfg.ia.instrucciones = e.target.value.slice(0, 3000); save(); renderIaTrain(); };
   // ----- probar respuestas: conversación simulada con el texto actual del entrenamiento (no envía nada por WhatsApp) -----
   let pvMsgs = [];
-  const pvRender = (extra) => {
+  const pvHora = (t) => new Date(t * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  const pvRender = (extra, escribiendo) => {
     const box = $('#wam-pv');
     box.innerHTML = '';
-    pvMsgs.forEach((m) => { const d = document.createElement('div'); d.className = 'wam-pvm ' + (m.de === 'yo' ? 'ia' : 'cli'); d.textContent = m.texto; box.appendChild(d); });
+    if (!pvMsgs.length && !escribiendo && !extra) { const d = document.createElement('div'); d.className = 'wam-pvm nota'; d.textContent = 'Escribe abajo como si fueras el cliente.'; box.appendChild(d); }
+    pvMsgs.forEach((m) => {
+      const d = document.createElement('div'); d.className = 'wam-pvm ' + (m.de === 'yo' ? 'ia' : 'cli');
+      const tx = document.createElement('span'); tx.textContent = m.texto;
+      const h = document.createElement('i'); h.textContent = pvHora(m.t) + (m.de === 'yo' ? ' ✓✓' : '');
+      d.append(tx, h); box.appendChild(d);
+    });
+    if (escribiendo) { const d = document.createElement('div'); d.className = 'wam-pvm ia typing'; d.innerHTML = '<b></b><b></b><b></b>'; box.appendChild(d); }
     if (extra) { const d = document.createElement('div'); d.className = 'wam-pvm nota'; d.textContent = extra; box.appendChild(d); }
+    $('#wam-pvst').textContent = escribiendo ? 'escribiendo…' : 'en línea';
     box.scrollTop = box.scrollHeight;
   };
   const pvEnviar = () => {
@@ -2497,7 +2509,7 @@
     if (!lic.valid || !lic.ia) { pvRender('La IA requiere una licencia con IA incluida.'); return; }
     inp.value = '';
     pvMsgs.push({ de: 'cliente', texto: txt, t: Math.floor(Date.now() / 1000) });
-    pvRender('Escribiendo…');
+    pvRender('', true);
     $('#wam-pvgo').disabled = true;
     chrome.runtime.sendMessage({
       type: 'wam-ia',
@@ -2506,7 +2518,7 @@
       x = x || { error: (chrome.runtime.lastError && chrome.runtime.lastError.message) || 'sin respuesta' };
       $('#wam-pvgo').disabled = false;
       if (x.status === 429) return pvRender('Se alcanzó el tope diario de consultas de IA.');
-      if (x.status !== 200 || !x.data) return pvRender('La IA no respondió (' + (x.error || 'HTTP ' + x.status) + ').');
+      if (x.status !== 200 || !x.data) return pvRender('La IA no respondió: ' + ((x.data && x.data.error) || x.error || 'HTTP ' + x.status));
       const d = x.data;
       if (d.valida === false) return pvRender('Licencia: ' + (LIC_REASONS[d.motivo] || 'no válida'));
       if (d.sin_respuesta) return pvRender('La IA no respondería (la conversación llegó a un cierre).');
@@ -2518,6 +2530,7 @@
   $('#wam-pvgo').onclick = pvEnviar;
   $('#wam-pvin').onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); pvEnviar(); } };
   $('#wam-pvclr').onclick = () => { pvMsgs = []; pvRender(); };
+  pvRender();
   $('#wam-iaupdate').onclick = () => {
     if (!iaTrainDirty()) return;
     const pend = iaSug.length + iaHuman.length;

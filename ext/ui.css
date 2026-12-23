@@ -257,12 +257,20 @@ details.wam-more>.wam-hint{margin:2px 0 4px}
 #wam-sharebox b{display:block;margin-bottom:2px}
 #wam-sharebox .wam-btn{margin-top:8px}
 
-.wam-pv{display:flex;flex-direction:column;gap:6px;max-height:220px;overflow:auto;margin:8px 0}
-.wam-pv:empty{display:none}
-.wam-pvm{max-width:88%;padding:8px 11px;border-radius:12px;font-size:13.5px;white-space:pre-wrap;word-break:break-word}
-.wam-pvm.cli{align-self:flex-start;background:var(--input)}
-.wam-pvm.ia{align-self:flex-end;background:var(--green);color:#fff}
-.wam-pvm.nota{align-self:center;background:transparent;color:var(--sub);font-size:12.5px;text-align:center}
+.wam-phone{margin:10px 0;border-radius:14px;overflow:hidden;border:1px solid var(--line,#2a3942);background:#0b141a}
+.wam-phone-top{display:flex;align-items:center;gap:10px;padding:9px 12px;background:#202c33;color:#e9edef}
+.wam-phone-top b{display:block;font-size:14px}.wam-phone-top small{color:#8696a0;font-size:12px}
+.wam-av{display:inline-flex;width:34px;height:34px;border-radius:50%;background:#6b7c85;color:#fff;align-items:center;justify-content:center;font-weight:600}
+.wam-pv{display:flex;flex-direction:column;gap:6px;height:260px;overflow:auto;padding:12px;background:#0b141a}
+.wam-pvm{position:relative;max-width:82%;padding:7px 10px 16px;border-radius:10px;font-size:13.5px;line-height:1.35;white-space:pre-wrap;word-break:break-word;color:#e9edef}
+.wam-pvm i{position:absolute;right:8px;bottom:2px;font-style:normal;font-size:10px;color:#ffffff99}
+.wam-pvm.cli{align-self:flex-start;background:#202c33;border-top-left-radius:2px}
+.wam-pvm.ia{align-self:flex-end;background:#005c4b;border-top-right-radius:2px}
+.wam-pvm.nota{align-self:center;max-width:94%;padding:5px 10px;background:#182229;color:#8696a0;font-size:12.5px;text-align:center}
+.wam-pvm.typing{padding:12px 14px;display:flex;gap:4px}
+.wam-pvm.typing b{width:7px;height:7px;border-radius:50%;background:#ffffffaa;animation:wampv 1s infinite}
+.wam-pvm.typing b:nth-child(2){animation-delay:.15s}.wam-pvm.typing b:nth-child(3){animation-delay:.3s}
+@keyframes wampv{0%,60%,100%{opacity:.3;transform:translateY(0)}30%{opacity:1;transform:translateY(-3px)}}
 .wam-pvrow{display:flex;gap:8px;align-items:center}
 .wam-pvrow input{flex:1;min-width:0}
 .wam-pvrow .wam-btn{width:auto;margin-top:0;padding:10px 16px}
