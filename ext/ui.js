@@ -74,7 +74,7 @@
     hourTo: 20,
     source: 'numeros',
     nums: '',
-    ia: { on: false, mode: 'auto', scope: 'etiquetas', modos: { etiquetas: true, palabras: false, todos: false, nuevos: false, noLeidos: false }, pasos: {}, labels: [], instrucciones: '', maxDia: 100, horas: 0, instrAplicadas: '', horarioOn: true, inicio: '08:00', cierre: '20:00', palabras: '', kwExtra: false, consent: false },
+    ia: { on: false, mode: 'auto', scope: 'etiquetas', modos: { etiquetas: true, palabras: false, todos: false, nuevos: false, noLeidos: true }, noLeidosMig: true, pasos: {}, labels: [], instrucciones: '', maxDia: 100, horas: 0, instrAplicadas: '', horarioOn: true, inicio: '08:00', cierre: '20:00', palabras: '', kwExtra: false, consent: false },
     messages: [...EXAMPLE_MSGS],
     kw: { on: false, palabras: '', pasos: {} },
   };
@@ -313,7 +313,7 @@
           <label class="wam-sw"><span>Por palabras claves<small>Cuando un mensaje entrante contenga alguna palabra clave.</small></span><input type="checkbox" data-modo="palabras"><i></i></label>
           <label class="wam-sw"><span>Para todos los chats<small>Cualquier chat individual con respuesta pendiente.</small></span><input type="checkbox" data-modo="todos"><i></i></label>
           <label class="wam-sw"><span>Conversaciones nuevas<small>Chats donde el negocio todavía no ha escrito.</small></span><input type="checkbox" data-modo="nuevos"><i></i></label>
-          <label class="wam-sw"><span>Solo no leídos<small>Limita lo anterior a los chats con mensajes sin leer.</small></span><input type="checkbox" data-modo="noLeidos"><i></i></label>
+          <label class="wam-sw"><span>Solo no leídos<small>Salta los chats que ya abriste y respondiste: solo atiende los que tienen mensajes sin leer.</small></span><input type="checkbox" data-modo="noLeidos"><i></i></label>
         </div>
         <p class="wam-hint" id="wam-iamodohint"></p>
         <div id="wam-kwslot-ia">
@@ -351,8 +351,8 @@
         <label>Hora de cierre <span><input type="time" id="iaCierre"></span></label>
         <p class="wam-hint" id="wam-iahorario"></p>
         <button id="wam-ianow" class="wam-btn alt">Revisar ahora</button>
-        <button id="wam-iareset" class="wam-btn alt danger">Reiniciar IA (empezar de cero)</button>
-        <p class="wam-hint">Reiniciar borra lo que la IA recuerda: qué chats ya atendió, cuáles tenía en atención, a quién ya le envió los pasos y la lista «Necesitan a una persona». Tu configuración (palabras, pasos, etiquetas, entrenamiento, horario) se conserva.</p>
+        <button id="wam-iareset" class="wam-btn alt danger">Borrar memoria de la IA (empezar de cero)</button>
+        <p class="wam-hint">Borrar la memoria quita lo que la IA recuerda: qué chats ya atendió, cuáles tenía en atención, a quién ya le envió los pasos y la lista «Necesitan a una persona». Tu configuración (palabras, pasos, etiquetas, entrenamiento, horario) se conserva.</p>
       </div>
     </div>
 
@@ -361,8 +361,15 @@
       <div class="wam-card">
         <p class="wam-hint">Cuéntale a la IA qué vendes o qué servicio das, tu tono, precios y horarios, y qué NO debe hacer. Solo usa esta información.</p>
         <textarea id="iaInstr" rows="6" maxlength="3000" placeholder="Qué vendes o qué servicio das, tono, precios, horarios, qué NO debe hacer… La IA solo usa esta información; si no está aquí, pasa el chat a una persona."></textarea>
-        <div id="wam-iatrain" class="wam-notice" hidden>Tienes cambios sin aplicar. La IA sigue respondiendo con el entrenamiento anterior hasta que pulses «Actualizar IA».</div>
-        <button id="wam-iaupdate" class="wam-btn" disabled>Actualizar IA</button>
+        <div id="wam-iatrain" class="wam-notice" hidden>Tienes cambios sin aplicar. La IA sigue respondiendo con el entrenamiento anterior hasta que pulses «Reiniciar IA».</div>
+        <button id="wam-iaupdate" class="wam-btn" disabled>Reiniciar IA</button>
+      </div>
+      <h4>Probar respuestas</h4>
+      <div class="wam-card">
+        <p class="wam-hint">Escribe como si fueras un cliente y mira cómo contestaría la IA. Usa el texto de arriba tal como está, aunque aún no hayas pulsado «Reiniciar IA». No envía nada por WhatsApp (cuenta en tu límite diario de consultas de IA).</p>
+        <div id="wam-pv" class="wam-pv"></div>
+        <div class="wam-pvrow"><input id="wam-pvin" placeholder="Mensaje del cliente…" maxlength="500"><button id="wam-pvgo" class="wam-btn">Probar</button></div>
+        <button id="wam-pvclr" class="wam-btn alt">Limpiar conversación de prueba</button>
       </div>
     </div>
 
@@ -2003,7 +2010,7 @@
     $('#wam-hint-ia').hidden = !masivo;
   };
 
-  // ----- entrenamiento: lo escrito es un borrador hasta pulsar «Actualizar IA» -----
+  // ----- entrenamiento: lo escrito es un borrador hasta pulsar «Reiniciar IA» -----
   const iaTrainDirty = () => (cfg.ia.instrucciones || '') !== (cfg.ia.instrAplicadas || '');
   const renderIaTrain = () => {
     const d = iaTrainDirty();
@@ -2213,7 +2220,7 @@
         token: lic.token, numero: lic.number, contacto: c.name, mensajes,
         es_nuevo: !!c.nuevo,
         etiquetas: iaEtiquetasClasif().map((id) => ({ id, nombre: iaLabelName(id) })),
-        instrucciones: cfg.ia.instrAplicadas, // solo el entrenamiento ya aplicado con «Actualizar IA»
+        instrucciones: cfg.ia.instrAplicadas, // solo el entrenamiento ya aplicado con «Reiniciar IA»
       },
     }, (x) => resolve(x || { error: (chrome.runtime.lastError && chrome.runtime.lastError.message) || 'sin respuesta' }));
   });
@@ -2475,6 +2482,42 @@
     iaHold();
   }, true)));
   $('#iaInstr').oninput = (e) => { cfg.ia.instrucciones = e.target.value.slice(0, 3000); save(); renderIaTrain(); };
+  // ----- probar respuestas: conversación simulada con el texto actual del entrenamiento (no envía nada por WhatsApp) -----
+  let pvMsgs = [];
+  const pvRender = (extra) => {
+    const box = $('#wam-pv');
+    box.innerHTML = '';
+    pvMsgs.forEach((m) => { const d = document.createElement('div'); d.className = 'wam-pvm ' + (m.de === 'yo' ? 'ia' : 'cli'); d.textContent = m.texto; box.appendChild(d); });
+    if (extra) { const d = document.createElement('div'); d.className = 'wam-pvm nota'; d.textContent = extra; box.appendChild(d); }
+    box.scrollTop = box.scrollHeight;
+  };
+  const pvEnviar = () => {
+    const inp = $('#wam-pvin'), txt = inp.value.trim();
+    if (!txt) return;
+    if (!lic.valid || !lic.ia) { pvRender('La IA requiere una licencia con IA incluida.'); return; }
+    inp.value = '';
+    pvMsgs.push({ de: 'cliente', texto: txt, t: Math.floor(Date.now() / 1000) });
+    pvRender('Escribiendo…');
+    $('#wam-pvgo').disabled = true;
+    chrome.runtime.sendMessage({
+      type: 'wam-ia',
+      payload: { token: lic.token, numero: lic.number, contacto: 'Cliente de prueba', mensajes: pvMsgs.map((m) => ({ de: m.de, texto: m.texto, t: m.t })), es_nuevo: pvMsgs.length === 1, etiquetas: [], instrucciones: cfg.ia.instrucciones },
+    }, (x) => {
+      x = x || { error: (chrome.runtime.lastError && chrome.runtime.lastError.message) || 'sin respuesta' };
+      $('#wam-pvgo').disabled = false;
+      if (x.status === 429) return pvRender('Se alcanzó el tope diario de consultas de IA.');
+      if (x.status !== 200 || !x.data) return pvRender('La IA no respondió (' + (x.error || 'HTTP ' + x.status) + ').');
+      const d = x.data;
+      if (d.valida === false) return pvRender('Licencia: ' + (LIC_REASONS[d.motivo] || 'no válida'));
+      if (d.sin_respuesta) return pvRender('La IA no respondería (la conversación llegó a un cierre).');
+      if (d.requiere_humano || !d.respuesta) return pvRender('La IA pasaría este chat a una persona: ' + (d.motivo || 'no pudo responder con seguridad') + '.');
+      pvMsgs.push({ de: 'yo', texto: d.respuesta, t: Math.floor(Date.now() / 1000) });
+      pvRender();
+    });
+  };
+  $('#wam-pvgo').onclick = pvEnviar;
+  $('#wam-pvin').onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); pvEnviar(); } };
+  $('#wam-pvclr').onclick = () => { pvMsgs = []; pvRender(); };
   $('#wam-iaupdate').onclick = () => {
     if (!iaTrainDirty()) return;
     const pend = iaSug.length + iaHuman.length;
@@ -2562,6 +2605,7 @@
       if (g.modos && typeof g.modos === 'object') cfg.ia.modos = { ...DEFAULTS.ia.modos, ...g.modos };
       else cfg.ia.modos = { etiquetas: g.scope !== 'nuevos' && g.scope !== 'palabras', nuevos: g.scope === 'nuevos', palabras: g.scope === 'palabras' || !!g.kwExtra, todos: false, noLeidos: false };
     }
+    if (!(wamCfg && wamCfg.ia && wamCfg.ia.noLeidosMig)) { cfg.ia.modos.noLeidos = true; cfg.ia.noLeidosMig = true; } // una sola vez: la IA atiende solo chats sin leer (los ya abiertos y respondidos se saltan)
     { const h = Number(cfg.ia.horas); cfg.ia.horas = Number.isFinite(h) ? Math.min(720, Math.max(0, h)) : 0; }
     if (!cfg.ia.horasEditada) cfg.ia.horas = 0; // por defecto sin límite: revisa todas las conversaciones pendientes y responde según el contexto
     if (typeof cfg.ia.instrAplicadas !== 'string') cfg.ia.instrAplicadas = cfg.ia.instrucciones || ''; // entrenamiento ya aplicado (versiones anteriores)

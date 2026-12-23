@@ -256,3 +256,13 @@ details.wam-more>.wam-hint{margin:2px 0 4px}
 #wam-sharebox[hidden]{display:none}
 #wam-sharebox b{display:block;margin-bottom:2px}
 #wam-sharebox .wam-btn{margin-top:8px}
+
+.wam-pv{display:flex;flex-direction:column;gap:6px;max-height:220px;overflow:auto;margin:8px 0}
+.wam-pv:empty{display:none}
+.wam-pvm{max-width:88%;padding:8px 11px;border-radius:12px;font-size:13.5px;white-space:pre-wrap;word-break:break-word}
+.wam-pvm.cli{align-self:flex-start;background:var(--input)}
+.wam-pvm.ia{align-self:flex-end;background:var(--green);color:#fff}
+.wam-pvm.nota{align-self:center;background:transparent;color:var(--sub);font-size:12.5px;text-align:center}
+.wam-pvrow{display:flex;gap:8px;align-items:center}
+.wam-pvrow input{flex:1;min-width:0}
+.wam-pvrow .wam-btn{width:auto;margin-top:0;padding:10px 16px}
