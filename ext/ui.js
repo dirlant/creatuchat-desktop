@@ -363,8 +363,6 @@
         <div id="iaInstrList" class="wam-ilist"></div>
         <button id="iaInstrAdd" class="wam-btn alt" type="button">＋ Agregar instrucción</button>
         <div id="iaInstrCount" class="wam-hint"></div>
-        <div class="wam-hint">Ideas rápidas (toca para agregar):</div>
-        <div id="iaInstrIdeas" class="wam-ideas"></div>
         <div id="wam-iatrain" class="wam-notice" hidden>Tienes cambios sin aplicar. La IA sigue respondiendo con el entrenamiento anterior hasta que pulses «Reiniciar IA».</div>
         <button id="wam-iaupdate" class="wam-btn" disabled>Reiniciar IA</button>
       </div>
@@ -2019,7 +2017,6 @@
 
   // ----- entrenamiento: lo escrito es un borrador hasta pulsar «Reiniciar IA» -----
   // ----- entrenamiento como lista de instrucciones (al servidor se envía como texto numerado en cfg.ia.instrucciones) -----
-  const INSTR_IDEAS = ['Responde sin emojis.', 'Usa frases cortas.', 'Termina siempre con una pregunta.', 'Antes de ofrecer algo, haz un diagnóstico preguntando la situación actual del cliente.', 'No inventes precios; si no los sé, pasa el chat a una persona.', 'Atiendo de lunes a sábado de 9:00 a 18:00.'];
   const instrJoin = (lista) => (lista || []).map((t) => String(t).trim()).filter(Boolean).map((t, k) => (k + 1) + '. ' + t).join('\n').slice(0, 3000);
   const instrGuardar = () => {
     cfg.ia.instrucciones = instrJoin(cfg.ia.instrLista);
@@ -2029,7 +2026,7 @@
   const instrRender = (foco) => {
     const box = $('#iaInstrList');
     box.innerHTML = '';
-    if (!cfg.ia.instrLista.length) { const e = document.createElement('div'); e.className = 'wam-hint'; e.textContent = 'Aún no hay instrucciones. Pulsa «Agregar instrucción» o toca una idea rápida.'; box.appendChild(e); }
+    if (!cfg.ia.instrLista.length) { const e = document.createElement('div'); e.className = 'wam-hint'; e.textContent = 'Aún no hay instrucciones. Pulsa «Agregar instrucción»'; box.appendChild(e); }
     cfg.ia.instrLista.forEach((txt, k) => {
       const row = document.createElement('div'); row.className = 'wam-irow';
       const num = document.createElement('span'); num.className = 'wam-inum'; num.textContent = k + 1;
@@ -2045,14 +2042,6 @@
       if (foco === k) setTimeout(() => ta.focus(), 0);
     });
     const n = $('#iaInstrCount'); if (n) n.textContent = (cfg.ia.instrucciones || '').length + ' / 3000 caracteres';
-  };
-  const instrIdeas = () => {
-    const box = $('#iaInstrIdeas'); box.innerHTML = '';
-    INSTR_IDEAS.forEach((t) => {
-      const b = document.createElement('button'); b.type = 'button'; b.className = 'wam-idea'; b.textContent = '+ ' + t;
-      b.onclick = () => { if (cfg.ia.instrLista.length >= 30) return; if (!cfg.ia.instrLista.includes(t)) cfg.ia.instrLista.push(t); instrGuardar(); instrRender(); };
-      box.appendChild(b);
-    });
   };
   const iaTrainDirty = () => (cfg.ia.instrucciones || '') !== (cfg.ia.instrAplicadas || '');
   const renderIaTrain = () => {
@@ -2526,7 +2515,6 @@
     iaHold();
   }, true)));
   $('#iaInstrAdd').onclick = () => { if (cfg.ia.instrLista.length >= 30) return; cfg.ia.instrLista.push(''); instrRender(cfg.ia.instrLista.length - 1); };
-  instrIdeas();
   // ----- probar respuestas: conversación simulada con el texto actual del entrenamiento (no envía nada por WhatsApp) -----
   let pvMsgs = [];
   const pvHora = (t) => new Date(t * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
