@@ -1030,7 +1030,7 @@
   const pruebaTerminada = () => !!prueba.start && Date.now() >= pruebaFin();
   const pruebaDias = () => Math.max(0, Math.ceil((pruebaFin() - Date.now()) / 86400000));
   const MSG_LIC = () => (pruebaTerminada()
-    ? 'Terminó tu prueba gratis de ' + PRUEBA_DIAS + ' días. Para seguir usando etiquetas, Excel, palabras clave y la IA necesitas una licencia. Solo el envío manual (pegar los números) sigue siendo gratis.'
+    ? 'Terminó tu prueba gratis de ' + PRUEBA_DIAS + ' días. Para seguir usando etiquetas, Excel, palabras clave necesitas una licencia. Solo el envío manual (pegar los números) sigue siendo gratis.'
     : 'Para usar etiquetas, Excel, palabras clave o la IA necesitas una licencia. Solo el envío manual (pegar los números) es gratis.');
   // Soporte por WhatsApp: el mensaje cambia según el caso (licencia vencida, otro problema o pedir una licencia)
   const SOPORTE_TEL = '584122837925';
@@ -1044,9 +1044,9 @@
   // plan que está usando la persona ahora mismo (franja visible bajo la cabecera)
   const planInfo = () => {
     if (lic.token && (lic.checking || (!lic.valid && lic.reason === 'Verificando licencia…'))) return { cls: 'wait', nom: 'Verificando licencia…', det: '' };
-    if (lic.token && lic.valid) return { cls: 'lic', nom: 'Plan: Con licencia', det: 'hasta ' + lic.until + (lic.ia ? ' · IA incluida' : ' · sin IA') };
+    if (lic.token && lic.valid) return { cls: 'lic', nom: 'Plan: Con licencia', det: 'hasta ' + lic.until + '' };
     if (lic.token) return { cls: 'bad', nom: 'Licencia no válida', det: 'toca para ver el motivo' };
-    if (enPrueba() && prueba.start) return { cls: 'prueba', nom: 'Plan: Prueba gratis', det: pruebaDias() + (pruebaDias() === 1 ? ' día restante' : ' días restantes') + ' · todo menos IA' };
+    if (enPrueba() && prueba.start) return { cls: 'prueba', nom: 'Plan: Prueba gratis', det: pruebaDias() + (pruebaDias() === 1 ? ' día restante' : ' días restantes') };
     if (!prueba.start) return { cls: 'wait', nom: '', det: '' };
     return { cls: 'free', nom: 'Plan: Gratuito', det: 'solo envío manual · toca para activar licencia' };
   };
@@ -1080,13 +1080,14 @@
   };
   // la pestaña IA solo existe para las licencias que el administrador habilitó para el asistente con IA
   const renderIaAcceso = () => {
-    const permitido = !!(lic.valid && lic.ia);
+    const permitido = false; // módulo de IA retirado: la pestaña no se muestra y la IA nunca se enciende
     const tab = panel.querySelector('[data-tab="ia"]');
+    const barra = panel.querySelector('.wam-tabbar'); if (barra) barra.hidden = true; // queda solo «Envío Automático»
     if (tab) {
       tab.hidden = !permitido;
       if (!permitido && tab.classList.contains('on')) { const auto = panel.querySelector('[data-tab="auto"]'); if (auto) auto.click(); }
     }
-    if (!permitido && lic.token && !lic.checking && cfg.ia && cfg.ia.on) {
+    if (cfg.ia && cfg.ia.on) {
       cfg.ia.on = false; save(); // sin permiso la IA se apaga sola
       try { renderIaRun(); } catch {}
     }
@@ -1582,7 +1583,7 @@
     clearTimeout(iaHoldTimer);
     iaHoldTimer = setTimeout(() => { iaHoldUntil = 0; if (cfg.ia.on) { setIaStatus('IA retomando…'); iaScan(true); } }, IA_HOLD_MS + 100);
   };
-  const iaCanRun = () => !!(cfg.ia.on && !iaEditando() && lic.valid && (!cfg.ia.modos.etiquetas || cfg.ia.labels.length > 0) && run.state !== 'running');
+  const iaCanRun = () => false && !!(cfg.ia.on && !iaEditando() && lic.valid && (!cfg.ia.modos.etiquetas || cfg.ia.labels.length > 0) && run.state !== 'running');
   // etiquetas con las que la IA clasifica y etiqueta chats: solo si la modalidad «Por etiquetas» está activa
   const iaEtiquetasClasif = () => (cfg.ia.modos.etiquetas ? cfg.ia.labels : []);
   const iaLabelName = (id) => { const l = data.labels.find((x) => String(x.id) === String(id)); return l ? l.name : String(id); };

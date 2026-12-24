@@ -284,3 +284,4 @@ details.wam-more>.wam-hint{margin:2px 0 4px}
 .wam-ideas{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 2px}
 .wam-idea{padding:6px 10px;border:0;border-radius:999px;background:var(--input);color:var(--text);font:inherit;font-size:12.5px;cursor:pointer;text-align:left}
 .wam-idea:hover{background:var(--green);color:#fff}
+.wam-tabbar[hidden]{display:none!important}
